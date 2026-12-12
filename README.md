@@ -25,8 +25,8 @@ ROS 2 Lyrical'ı resmi sayfadaki adımlarla kurun (apt deposu + ros-lyrical-desk
     ros2 launch my_robot_pkg sim.launch.py
 
 `sim.launch.py` içindeki `behavior_node` robotu otomatik sürer (`/cmd_vel`'in tek yayıncısı).
-`lidar_standalone_tester` yalnızca LiDAR'ı tek başına denemek içindir; `behavior_node` ile
-aynı anda çalıştırmayın (iki yayıncı `/cmd_vel`'i çakıştırır).
+`behavior_node` çalışırken `/cmd_vel`'e yayın yapan başka bir düğüm (ör. teleop)
+çalıştırmayın (iki yayıncı `/cmd_vel`'i çakıştırır).
 
 ## Topic'ler
 | Topic | Tip | Yayınlayan | Dinleyen |
