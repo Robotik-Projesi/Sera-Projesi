@@ -16,12 +16,12 @@ setup(
         (os.path.join('share', package_name, 'worlds'), glob('worlds/*')),
         (os.path.join('share', package_name, 'config'), glob('config/*')),
         (os.path.join('share', package_name, 'rviz'),   glob('rviz/*')),
+        (os.path.join('share', package_name, 'maps'),   glob('maps/*')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     entry_points={
         'console_scripts': [
-        'lidar_standalone_tester = my_robot_pkg.test_runner_node:main',
             'behavior_node = my_robot_pkg.behavior_node:main',
             'tomato_counter = my_robot_pkg.tomato_counter:main',
         ],
