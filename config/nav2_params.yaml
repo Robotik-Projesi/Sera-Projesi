@@ -1,0 +1,573 @@
+# =============================================================================
+# my_robot_pkg - Nav2 parametreleri (BIMU4101 final)
+#
+# Kaynak: nav2_bringup/params/nav2_params.yaml (Nav2 "lyrical" dali) kopyalandi,
+# robotumuza gore degistirildi. Degistirilen her satirda "# varsayilan: ..."
+# notu ve nedeni var; rapordaki Configuration tablosu bu notlardan cikarilir.
+#
+# Sahiplik (bkz. Uygulama ve Gorev Rehberi):
+#   amcl:              -> yalnizca Edanur (B) degistirir (varsayilan haliyle birakildi)
+#   footprint degeri   -> Hacer (A) belirler, burada ayni deger kullanilir
+#   geri kalan her sey -> Hicran (C)
+#
+# Robotla ilgili sabitler (urdf/robot.urdf.xacro, sensor_bumper.xacro):
+#   govde silindir r = 0.145 m, bumper plakasi on yuzu x = 0.165 m, genislik 0.20 m
+#   LiDAR: /scan, frame lidar_link, 0.12-6.0 m, 360 isin, 10 Hz
+#   Odometri: /odom, odom -> base_link (gz DiffDrive)
+#   /cmd_vel kopruden geometry_msgs/msg/Twist olarak geciyor (config/bridge.yaml)
+#     -> Lyrical'da enable_stamped_cmd_vel varsayilani true (TwistStamped).
+#        Tipler uyusmazsa robot hata vermeden yerinde durur. Bu yuzden /cmd_vel
+#        yayinlayan/dinleyen her Nav2 dugumunde enable_stamped_cmd_vel: false.
+# =============================================================================
+
+# amcl: bolumu Nav2 lyrical varsayilanindan HIC DEGISTIRILMEDEN kopyalandi.
+# Bu bolumu yalnizca Edanur (B) degistirir.
+amcl:
+  ros__parameters:
+    alpha1: 0.2
+    alpha2: 0.2
+    alpha3: 0.2
+    alpha4: 0.2
+    alpha5: 0.2
+    base_frame_id: "base_footprint"
+    beam_skip_distance: 0.5
+    beam_skip_error_threshold: 0.9
+    beam_skip_threshold: 0.3
+    do_beamskip: false
+    global_frame_id: "map"
+    lambda_short: 0.1
+    laser_likelihood_max_dist: 2.0
+    laser_max_range: 100.0
+    laser_min_range: -1.0
+    laser_model_type: "likelihood_field"
+    max_beams: 60
+    max_particles: 2000
+    min_particles: 500
+    odom_frame_id: "odom"
+    pf_err: 0.05
+    pf_z: 0.99
+    recovery_alpha_fast: 0.0
+    recovery_alpha_slow: 0.0
+    random_seed: -1
+    resample_interval: 1
+    robot_model_type: "nav2_amcl::DifferentialMotionModel"
+    save_pose_rate: 0.5
+    sigma_hit: 0.2
+    tf_broadcast: true
+    transform_tolerance: 1.0
+    introspection_mode: "disabled"
+    update_min_a: 0.2
+    update_min_d: 0.25
+    z_hit: 0.5
+    z_max: 0.05
+    z_rand: 0.5
+    z_short: 0.05
+    scan_topic: scan
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: True
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: odom
+    bt_loop_duration: 10
+    filter_duration: 0.3
+    default_server_timeout: 20
+    default_cancel_timeout: 50
+    wait_for_service_timeout: 1000
+    introspection_mode: "disabled"
+    navigators: ["navigate_to_pose", "navigate_through_poses"]
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+      enable_groot_monitoring: false
+      groot_server_port: 1667
+      search_window: 2.0
+    navigate_through_poses:
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+      enable_groot_monitoring: false
+      groot_server_port: 1669
+      search_window: 2.0
+    bt_search_directories:
+      - $(find-pkg-share nav2_bt_navigator)/behavior_trees
+    # Varsayilan davranis agaci kullaniliyor:
+    # navigate_to_pose_w_replanning_and_recovery.xml (1 Hz yeniden planlama,
+    # takilinca costmap temizleme -> spin -> wait -> backup).
+    error_code_name_prefixes:
+      - assisted_teleop
+      - backup
+      - compute_path
+      - dock_robot
+      - drive_on_heading
+      - follow_object
+      - follow_path
+      - nav_thru_poses
+      - nav_to_pose
+      - route
+      - spin
+      - smoother
+      - undock_robot
+      - wait
+
+controller_server:
+  ros__parameters:
+    use_sim_time: True
+    enable_stamped_cmd_vel: false  # varsayilan: true; kopru Twist bekliyor
+    controller_frequency: 20.0
+    costmap_update_timeout: 0.30
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.3
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+    path_handler_plugins: ["PathHandler"]
+    use_realtime_priority: false
+    speed_limit_topic: "speed_limit"
+
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      # varsayilan: 0.5 m / 10 s. Robot 0.22 m/s ile gidiyor ve kapilarda
+      # yavasliyor; 10 s'de 0.5 m sart dar gecislerde gereksiz iptal uretiyordu.
+      required_movement_radius: 0.3
+      movement_time_allowance: 15.0
+    general_goal_checker:
+      stateful: true
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.15    # varsayilan: 0.25; odalar kucuk (depo 2.3 x 1.25 m)
+      yaw_goal_tolerance: 0.25
+      path_length_tolerance: 1.0
+    PathHandler:
+      plugin: "nav2_controller::FeasiblePathHandler"
+      prune_distance: 2.0
+      enforce_path_inversion: false
+      enforce_path_rotation: false
+      inversion_xy_tolerance: 0.2
+      inversion_yaw_tolerance: 0.4
+      minimum_rotation_angle: 0.785
+      reject_unit_path: false
+
+    # Yerel planlayici: MPPI (Lyrical varsayilani; rehberde DWB yaziyordu ama
+    # Lyrical'in varsayilan dosyasi MPPI ile geliyor). MPPI yeni engelin
+    # etrafindan dolasan yorungeyi kendisi bulur (CostCritic) -> sartnamedeki
+    # "local planner ile engelden kacinma" maddesi.
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      time_steps: 56
+      model_dt: 0.05             # = 1 / controller_frequency
+      model_delay_vx: 0.0
+      model_delay_vy: 0.0
+      model_delay_wz: 0.0
+      batch_size: 1000           # varsayilan: 2000; demo bilgisayari zayif olabilir, CPU yukunu yariya indirir
+      open_loop: false
+      ax_max: 1.0                # varsayilan: 3.0; velocity_smoother ile ayni
+      ax_min: -1.0               # varsayilan: -3.0
+      ay_max: 3.0                # diff_drive modelinde kullanilmiyor
+      ay_min: -3.0
+      az_max: 2.0                # varsayilan: 3.5
+      vx_std: 0.2
+      vy_std: 0.2                # diff_drive modelinde kullanilmiyor
+      wz_std: 0.4
+      vx_max: 0.22               # varsayilan: 0.5; vize default_speed 0.2 m/s, 0.8 m koridor
+      vx_min: -0.10              # varsayilan: -0.35; geri gitme yalnizca sikisinca, yavas
+      vy_max: 0.5                # diff_drive modelinde kullanilmiyor
+      wz_max: 1.0                # varsayilan: 1.9; dar koridorda bumper koselerinin savrulmasini sinirlar
+      iteration_count: 1
+      temperature: 0.3
+      gamma: 0.015
+      visualize: true            # /controller_server/optimal_path ve candidate_trajectories (RViz)
+      publish_optimal_trajectory: true
+      regenerate_noises: true
+      motion_model: "diff_drive"
+      diff_drive:
+        plugin: "mppi::DiffDriveMotionModel"
+      TrajectoryVisualizer:
+        trajectory_step: 5
+        time_step: 3
+      TrajectoryValidator:
+        plugin: "mppi::DefaultOptimalTrajectoryValidator"
+        collision_lookahead_time: 2.0
+        consider_footprint: true # varsayilan: false; footprint cokgen, daire degil
+      critics:
+        [
+          "ConstraintCritic",
+          "CostCritic",
+          "GoalCritic",
+          "GoalAngleCritic",
+          "PathAlignCritic",
+          "PathFollowCritic",
+          "PathAngleCritic",
+          "PreferForwardCritic",
+        ]
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 1.4
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0
+        threshold_to_consider: 0.5
+      PreferForwardCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 0.5
+      CostCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.81
+        near_collision_cost: 253
+        critical_cost: 300.0
+        # varsayilan: false. Bumper plakasi govdeden 2 cm disari tasiyor
+        # (kose yaricapi ~0.19 m, govde 0.145 m). Daire ile kontrol dar
+        # koridorda ya robotu buyuk gosterir ya da kosenin carpmasina izin verir.
+        consider_footprint: true
+        collision_cost: 1000000.0
+        near_goal_distance: 1.0
+        trajectory_point_step: 2
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 14.0
+        # Global plan yeni engelin icinden gecerse (engel haritada yok) bu
+        # oran asilir ve kritik devre disi kalir; MPPI plandan sapabilir.
+        max_path_occupancy_ratio: 0.05
+        trajectory_point_step: 4
+        threshold_to_consider: 0.5
+        offset_from_furthest: 20
+        use_path_orientations: false
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        offset_from_furthest: 5
+        threshold_to_consider: 1.4
+      PathAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.0
+        offset_from_furthest: 4
+        threshold_to_consider: 0.5
+        max_angle_to_furthest: 1.0
+        mode: 0
+
+# -----------------------------------------------------------------------------
+# Costmap'ler
+# Footprint: Hacer'in (A1) degeri; iki costmap'te AYNI olmali.
+#   Gecici deger; Hacer URDF'ten dogrulayinca buradaki iki satir guncellenir.
+#   Govde r = 0.145, bumper on yuz 0.165, bumper yari genislik 0.10.
+# -----------------------------------------------------------------------------
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      use_sim_time: True
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: odom
+      robot_base_frame: base_link
+      rolling_window: true
+      width: 3
+      height: 3
+      resolution: 0.05
+      # varsayilan: robot_radius: 0.22 (TurtleBot). Tek yaricap robotu her yone
+      # 0.19-0.20 m gosterir; cokgen 0.8 m koridorda daha fazla pay birakir.
+      footprint: "[[0.165, 0.10], [0.10, 0.145], [-0.10, 0.145], [-0.155, 0.0], [-0.10, -0.145], [0.10, -0.145], [0.165, -0.10]]"
+      # varsayilan: voxel_layer. 2D LiDAR icin voxel gerekmiyor; obstacle_layer daha hafif.
+      plugins: ["obstacle_layer", "inflation_layer"]
+      # varsayilan: keepout_filter. Keepout/speed bolgesi kullanmiyoruz
+      # (navigation.launch.py use_keepout_zones:=False, use_speed_zones:=False).
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: 6.0   # varsayilan: 3.0; LiDAR menzili 6 m
+          raytrace_min_range: 0.0
+          obstacle_max_range: 5.5   # varsayilan: 2.5; menzil sonundaki gurultulu noktalari almamak icin 6.0'in biraz alti
+          obstacle_min_range: 0.0
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        # varsayilan: 0.70 / 3.0. Koridor 0.8 m: 0.70 m sisirme iki koridoru da
+        # tamamen kapatir. 0.30 m, footprint'in dis yaricapindan (~0.19 m) buyuk
+        # (MPPI consider_footprint icin gerekli) ve koridor ortasini serbest birakir
+        # (ortada duvara uzaklik 0.40 m).
+        inflation_radius: 0.30
+        cost_scaling_factor: 4.0    # yuksek -> maliyet hizli duser, robot engele daha cok yaklasir; denemeyle ayarlanacak
+      always_send_full_costmap: true
+      introspection_mode: "disabled"
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      use_sim_time: True
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: base_link
+      footprint: "[[0.165, 0.10], [0.10, 0.145], [-0.10, 0.145], [-0.155, 0.0], [-0.10, -0.145], [0.10, -0.145], [0.165, -0.10]]"
+      resolution: 0.05            # harita (slam_params.yaml) ile ayni
+      track_unknown_space: true
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      # varsayilan: keepout_filter, speed_filter -> kullanilmiyor (bkz. local_costmap)
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: 6.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 5.5
+          obstacle_min_range: 0.0
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: true
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.30      # varsayilan: 0.7 (bkz. local_costmap)
+        cost_scaling_factor: 4.0    # varsayilan: 3.0
+      always_send_full_costmap: true
+      introspection_mode: "disabled"
+
+map_server:
+  ros__parameters:
+    use_sim_time: True
+    # yaml_filename navigation.launch.py'den (map:=...) geliyor
+    introspection_mode: "disabled"
+
+map_saver:
+  ros__parameters:
+    use_sim_time: True
+    save_map_timeout: 5.0
+    free_thresh_default: 0.25
+    occupied_thresh_default: 0.65
+    map_subscribe_transient_local: true
+    introspection_mode: "disabled"
+
+planner_server:
+  ros__parameters:
+    use_sim_time: True
+    allow_partial_planning: false
+    expected_planner_frequency: 20.0
+    planner_plugins: ["GridBased"]
+    costmap_update_timeout: 1.0
+    introspection_mode: "disabled"
+    # Global planlayici: NavFn (Dijkstra). Varsayilan birakildi. Plan
+    # cikmiyorsa ilk supheli inflation ve footprint'tir, planlayici degil.
+    GridBased:
+      plugin: "nav2_navfn_planner::NavfnPlanner"
+      tolerance: 0.25             # varsayilan: 0.5; hedef engelliyse en fazla 25 cm oteye plan
+      use_astar: false
+      max_cycles_factor: 4
+      allow_unknown: true
+
+smoother_server:
+  ros__parameters:
+    use_sim_time: True
+    smoother_plugins: ["simple_smoother", "route_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 1000
+      refinement_num: 2
+      enforce_path_inversion: true
+      do_refinement: true
+    route_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 1000
+      refinement_num: 5
+      enforce_path_inversion: false
+      do_refinement: true
+
+behavior_server:
+  ros__parameters:
+    use_sim_time: True
+    enable_stamped_cmd_vel: false  # varsayilan: true; kopru Twist bekliyor
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins:
+      ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
+    spin:
+      plugin: "nav2_behaviors::Spin"
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+      acceleration_limit: 1.0     # varsayilan: 2.5
+      deceleration_limit: -1.0    # varsayilan: -2.5
+      minimum_speed: 0.10
+    drive_on_heading:
+      plugin: "nav2_behaviors::DriveOnHeading"
+      acceleration_limit: 1.0     # varsayilan: 2.5
+      deceleration_limit: -1.0    # varsayilan: -2.5
+      minimum_speed: 0.10
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    assisted_teleop:
+      plugin: "nav2_behaviors::AssistedTeleop"
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_link
+    transform_tolerance: 0.2      # varsayilan: 0.1; simulasyon yavasladiginda TF gecikmesi
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 1.0
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 2.0       # varsayilan: 3.2; MPPI az_max ile ayni
+
+waypoint_follower:
+  ros__parameters:
+    use_sim_time: True
+    loop_rate: 20
+    stop_on_failure: false
+    introspection_mode: "disabled"
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: true
+      waypoint_pause_duration: 200
+
+route_server:
+  ros__parameters:
+    # Rota grafigi kullanmiyoruz; Nav2 launch'i dugumu yine de baslattigi icin
+    # bolum duruyor. graph_filepath bos -> dugum grafik yuklemeden aktif olur.
+    use_sim_time: True
+    boundary_radius_to_achieve_node: 1.0
+    radius_to_achieve_node: 2.0
+    smooth_corners: true
+    operations: ["AdjustSpeedLimit", "ReroutingService", "CollisionMonitor"]
+    ReroutingService:
+      plugin: "nav2_route::ReroutingService"
+    AdjustSpeedLimit:
+      plugin: "nav2_route::AdjustSpeedLimit"
+    CollisionMonitor:
+      plugin: "nav2_route::CollisionMonitor"
+      max_collision_dist: 3.0
+    edge_cost_functions: ["DistanceScorer", "CostmapScorer"]
+    DistanceScorer:
+      plugin: "nav2_route::DistanceScorer"
+    CostmapScorer:
+      plugin: "nav2_route::CostmapScorer"
+
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: True
+    enable_stamped_cmd_vel: false  # varsayilan: true; kopru Twist bekliyor
+    smoothing_frequency: 20.0
+    scale_velocities: false
+    feedback: "OPEN_LOOP"
+    # MPPI limitleriyle AYNI olmali; biri degisip digeri kalirsa robot
+    # beklenenden yavas/hizli gider.
+    max_velocity: [0.22, 0.0, 1.0]    # varsayilan: [0.5, 0.0, 2.0]
+    min_velocity: [-0.10, 0.0, -1.0]  # varsayilan: [-0.5, 0.0, -2.0]
+    max_accel: [1.0, 0.0, 2.0]        # varsayilan: [3.0, 0.0, 3.5]
+    max_decel: [-1.0, 0.0, -2.0]      # varsayilan: [-3.0, 0.0, -3.5]
+    odom_topic: "odom"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+
+collision_monitor:
+  ros__parameters:
+    use_sim_time: True
+    enable_stamped_cmd_vel: false  # varsayilan: true; kopru Twist bekliyor
+    enabled: true
+    base_frame_id: "base_link"     # varsayilan: base_footprint; robotumuzda yok
+    odom_frame_id: "odom"
+    cmd_vel_in_topic: "cmd_vel_smoothed"
+    cmd_vel_out_topic: "cmd_vel"
+    state_topic: "collision_monitor_state"
+    transform_tolerance: 0.2
+    source_timeout: 1.0
+    base_shift_correction: true
+    stop_pub_timeout: 2.0
+    polygons: ["FootprintApproach"]
+    FootprintApproach:
+      type: "polygon"
+      action_type: "approach"
+      footprint_topic: "local_costmap/published_footprint"
+      time_before_collision: 1.2
+      simulation_time_step: 0.1
+      min_points: 6
+      visualize: false
+      enabled: true
+    observation_sources: ["scan"]
+    scan:
+      type: "scan"
+      topic: "scan"
+      min_height: 0.15
+      max_height: 2.0
+      enabled: true
+
+docking_server:
+  ros__parameters:
+    # Docking kullanmiyoruz; Nav2 launch'i dugumu baslattigi icin bolum duruyor.
+    use_sim_time: True
+    enable_stamped_cmd_vel: false  # varsayilan: true; kopru Twist bekliyor
+    controller_frequency: 50.0
+    initial_perception_timeout: 5.0
+    wait_charge_timeout: 5.0
+    dock_approach_timeout: 30.0
+    undock_linear_tolerance: 0.05
+    undock_angular_tolerance: 0.1
+    max_retries: 3
+    base_frame: "base_link"
+    fixed_frame: "odom"
+    dock_prestaging_tolerance: 0.5
+    introspection_mode: "disabled"
+    dock_plugins: ["simple_charging_dock"]
+    simple_charging_dock:
+      plugin: "opennav_docking::SimpleChargingDock"
+      docking_threshold: 0.05
+      staging_x_offset: -0.7
+      use_external_detection_pose: true
+      use_battery_status: false
+      use_stall_detection: false
+      dock_direction: "forward"
+      external_detection_timeout: 1.0
+      external_detection_translation_x: -0.18
+      external_detection_translation_y: 0.0
+      external_detection_rotation_roll: -1.57
+      external_detection_rotation_pitch: -1.57
+      external_detection_rotation_yaw: 0.0
+      filter_coef: 0.1
+    controller:
+      k_phi: 3.0
+      k_delta: 2.0
+      v_linear_min: 0.15
+      v_linear_max: 0.15
+      use_collision_detection: true
+      costmap_topic: "local_costmap/costmap_raw"
+      footprint_topic: "local_costmap/published_footprint"
+      transform_tolerance: 0.1
+      projection_time: 5.0
+      simulation_step: 0.1
+      dock_collision_threshold: 0.3
+
+following_server:
+  ros__parameters:
+    # Varsayilan dosyada bu bolum yok; Nav2 launch'i dugumu baslatiyor ve
+    # /cmd_vel yayinliyor. Tip uyumu icin eklendi.
+    use_sim_time: True
+    enable_stamped_cmd_vel: false
+    base_frame: "base_link"
+    fixed_frame: "odom"
+
+# Varsayilan dosyadaki keepout/speed filtre sunuculari ve loopback_simulator
+# bolumleri kaldirildi: bu dugumler navigation.launch.py tarafindan baslatilmiyor.
