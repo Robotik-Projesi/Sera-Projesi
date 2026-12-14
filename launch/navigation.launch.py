@@ -55,9 +55,9 @@ def generate_launch_description():
     # Haritalamadaki spawn konumuyla ayni olmali: map cercevesinin orijini
     # haritalamanin basladigi poz oldugu icin dogru baslangic testi buna dayanir.
     spawn_x_arg = DeclareLaunchArgument(
-        'spawn_x', default_value='0.0', description='Robotun baslangic x konumu (m)')
+        'spawn_x', default_value='-5.5', description='Robotun baslangic x konumu (m)')
     spawn_y_arg = DeclareLaunchArgument(
-        'spawn_y', default_value='0.6', description='Robotun baslangic y konumu (m)')
+        'spawn_y', default_value='0.0', description='Robotun baslangic y konumu (m)')
     spawn_yaw_arg = DeclareLaunchArgument(
         'spawn_yaw', default_value='0.0', description='Robotun baslangic yonu (rad)')
 
