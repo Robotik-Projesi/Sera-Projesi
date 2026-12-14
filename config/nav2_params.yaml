@@ -20,16 +20,16 @@
 #        yayinlayan/dinleyen her Nav2 dugumunde enable_stamped_cmd_vel: false.
 # =============================================================================
 
-# amcl: bolumu Nav2 lyrical varsayilanindan HIC DEGISTIRILMEDEN kopyalandi.
-# Bu bolumu yalnizca Edanur (B) degistirir.
+# amcl: bolumu Edanur (B) tarafindan robot ve sera dunyasi icin yapilandirildi.
 amcl:
   ros__parameters:
-    alpha1: 0.2
-    alpha2: 0.2
-    alpha3: 0.2
-    alpha4: 0.2
+    use_sim_time: True
+    alpha1: 0.1                    # varsayilan: 0.2; simulasyon odometrisi dusuk gurultulu
+    alpha2: 0.1                    # varsayilan: 0.2; simulasyon odometrisi dusuk gurultulu
+    alpha3: 0.1                    # varsayilan: 0.2; simulasyon odometrisi dusuk gurultulu
+    alpha4: 0.1                    # varsayilan: 0.2; simulasyon odometrisi dusuk gurultulu
     alpha5: 0.2
-    base_frame_id: "base_footprint"
+    base_frame_id: "base_link"     # varsayilan: "base_footprint"; URDF ve DiffDrive base_link kullaniyor
     beam_skip_distance: 0.5
     beam_skip_error_threshold: 0.9
     beam_skip_threshold: 0.3
@@ -37,17 +37,17 @@ amcl:
     global_frame_id: "map"
     lambda_short: 0.1
     laser_likelihood_max_dist: 2.0
-    laser_max_range: 100.0
-    laser_min_range: -1.0
+    laser_max_range: 6.0           # varsayilan: 100.0; robot.urdf.xacro LiDAR ust menzili 6.0 m
+    laser_min_range: 0.12          # varsayilan: -1.0; robot.urdf.xacro LiDAR alt menzili 0.12 m
     laser_model_type: "likelihood_field"
-    max_beams: 60
-    max_particles: 2000
+    max_beams: 120                 # varsayilan: 60; 360 isinli LiDAR ile dar oda/koridor eslesmesi icin
+    max_particles: 2500            # varsayilan: 2000; genisletilmis cok odali haritada yakinsama icin
     min_particles: 500
     odom_frame_id: "odom"
     pf_err: 0.05
     pf_z: 0.99
-    recovery_alpha_fast: 0.0
-    recovery_alpha_slow: 0.0
+    recovery_alpha_fast: 0.1       # varsayilan: 0.0; yanlis baslangic pozu / kacirilmis robot toparlanmasi
+    recovery_alpha_slow: 0.001     # varsayilan: 0.0; yanlis baslangic pozu / kacirilmis robot toparlanmasi
     random_seed: -1
     resample_interval: 1
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
@@ -56,13 +56,20 @@ amcl:
     tf_broadcast: true
     transform_tolerance: 1.0
     introspection_mode: "disabled"
-    update_min_a: 0.2
-    update_min_d: 0.25
+    update_min_a: 0.1              # varsayilan: 0.2; S-donus ve kapi gecislerinde daha sik guncelleme
+    update_min_d: 0.1              # varsayilan: 0.25; dar gecitlerde konum kaymasini onlemek icin
     z_hit: 0.5
     z_max: 0.05
     z_rand: 0.5
     z_short: 0.05
     scan_topic: scan
+    set_initial_pose: true         # varsayilan: false; robotun baslangic konumunu otomatik yuklemek icin
+    always_reset_initial_pose: false
+    initial_pose:                  # map cercevesi orijini haritalama baslangic pozu oldugu icin (0, 0, 0)
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      yaw: 0.0
 
 bt_navigator:
   ros__parameters:
