@@ -32,10 +32,10 @@ def generate_launch_description():
     world_path = PathJoinSubstitution([pkg, 'worlds', LaunchConfiguration('world')])
 
     spawn_x_arg = DeclareLaunchArgument(
-        'spawn_x', default_value='0.0',
+        'spawn_x', default_value='-5.5',
         description='Robotun başlangıç x konumu (m)')
     spawn_y_arg = DeclareLaunchArgument(
-        'spawn_y', default_value='0.6',
+        'spawn_y', default_value='0.0',
         description='Robotun başlangıç y konumu (m)')
 
     robot_description = ParameterValue(Command(['xacro ', xacro_file]), value_type=str)
