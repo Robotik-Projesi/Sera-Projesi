@@ -24,10 +24,10 @@
 amcl:
   ros__parameters:
     use_sim_time: True
-    alpha1: 0.1                    # varsayilan: 0.2; simulasyon odometrisi dusuk gurultulu
-    alpha2: 0.1                    # varsayilan: 0.2; simulasyon odometrisi dusuk gurultulu
-    alpha3: 0.1                    # varsayilan: 0.2; simulasyon odometrisi dusuk gurultulu
-    alpha4: 0.1                    # varsayilan: 0.2; simulasyon odometrisi dusuk gurultulu
+    alpha1: 0.15                   # varsayilan: 0.2; simulasyon odometrisi icin dengeli yayilim
+    alpha2: 0.15                   # varsayilan: 0.2; simulasyon odometrisi icin dengeli yayilim
+    alpha3: 0.15                   # varsayilan: 0.2; simulasyon odometrisi icin dengeli yayilim
+    alpha4: 0.15                   # varsayilan: 0.2; simulasyon odometrisi icin dengeli yayilim
     alpha5: 0.2
     base_frame_id: "base_link"     # varsayilan: "base_footprint"; URDF ve DiffDrive base_link kullaniyor
     beam_skip_distance: 0.5
@@ -36,12 +36,12 @@ amcl:
     do_beamskip: false
     global_frame_id: "map"
     lambda_short: 0.1
-    laser_likelihood_max_dist: 2.0
+    laser_likelihood_max_dist: 1.0 # varsayilan: 2.0; dar koridorlarda duvar eslesmesini keskinlestirmek icin
     laser_max_range: 6.0           # varsayilan: 100.0; robot.urdf.xacro LiDAR ust menzili 6.0 m
     laser_min_range: 0.12          # varsayilan: -1.0; robot.urdf.xacro LiDAR alt menzili 0.12 m
     laser_model_type: "likelihood_field"
     max_beams: 120                 # varsayilan: 60; 360 isinli LiDAR ile dar oda/koridor eslesmesi icin
-    max_particles: 2500            # varsayilan: 2000; genisletilmis cok odali haritada yakinsama icin
+    max_particles: 5000            # varsayilan: 2000; cok odali haritada global toparlanma icin yeterli hipotez
     min_particles: 500
     odom_frame_id: "odom"
     pf_err: 0.05
@@ -49,7 +49,7 @@ amcl:
     recovery_alpha_fast: 0.1       # varsayilan: 0.0; yanlis baslangic pozu / kacirilmis robot toparlanmasi
     recovery_alpha_slow: 0.001     # varsayilan: 0.0; yanlis baslangic pozu / kacirilmis robot toparlanmasi
     random_seed: -1
-    resample_interval: 1
+    resample_interval: 2           # varsayilan: 1; benzer koridorlarda erken yanlis kilitlenmeyi onlemek icin
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
     save_pose_rate: 0.5
     sigma_hit: 0.2
@@ -58,9 +58,9 @@ amcl:
     introspection_mode: "disabled"
     update_min_a: 0.1              # varsayilan: 0.2; S-donus ve kapi gecislerinde daha sik guncelleme
     update_min_d: 0.1              # varsayilan: 0.25; dar gecitlerde konum kaymasini onlemek icin
-    z_hit: 0.5
+    z_hit: 0.85                     # varsayilan: 0.5; duvara oturan lazer isinlarinin agirligini artirmak icin
     z_max: 0.05
-    z_rand: 0.5
+    z_rand: 0.15                    # varsayilan: 0.5; yanlis konumdaki taramalari sert cezalandirip recovery tetiklemek icin
     z_short: 0.05
     scan_topic: scan
     set_initial_pose: true         # varsayilan: false; robotun baslangic konumunu otomatik yuklemek icin
@@ -193,7 +193,7 @@ controller_server:
         time_step: 3
       TrajectoryValidator:
         plugin: "mppi::DefaultOptimalTrajectoryValidator"
-        collision_lookahead_time: 2.0
+        collision_lookahead_time: 1.2
         consider_footprint: true # varsayilan: false; footprint cokgen, daire degil
       critics:
         [
@@ -228,7 +228,7 @@ controller_server:
       CostCritic:
         enabled: true
         cost_power: 1
-        cost_weight: 3.81
+        cost_weight: 2.5
         near_collision_cost: 253
         critical_cost: 300.0
         # varsayilan: false. Bumper plakasi govdeden 2 cm disari tasiyor
@@ -247,7 +247,7 @@ controller_server:
         max_path_occupancy_ratio: 0.05
         trajectory_point_step: 4
         threshold_to_consider: 0.5
-        offset_from_furthest: 20
+        offset_from_furthest: 14
         use_path_orientations: false
       PathFollowCritic:
         enabled: true
@@ -309,8 +309,8 @@ local_costmap:
         # tamamen kapatir. 0.30 m, footprint'in dis yaricapindan (~0.19 m) buyuk
         # (MPPI consider_footprint icin gerekli) ve koridor ortasini serbest birakir
         # (ortada duvara uzaklik 0.40 m).
-        inflation_radius: 0.30
-        cost_scaling_factor: 4.0    # yuksek -> maliyet hizli duser, robot engele daha cok yaklasir; denemeyle ayarlanacak
+        inflation_radius: 0.24
+        cost_scaling_factor: 9.0    # yuksek -> maliyet hizli duser, robot engele daha cok yaklasir; denemeyle ayarlanacak
       always_send_full_costmap: true
       introspection_mode: "disabled"
 
@@ -346,8 +346,8 @@ global_costmap:
         map_subscribe_transient_local: true
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.30      # varsayilan: 0.7 (bkz. local_costmap)
-        cost_scaling_factor: 4.0    # varsayilan: 3.0
+        inflation_radius: 0.24      # varsayilan: 0.7 (bkz. local_costmap)
+        cost_scaling_factor: 9.0    # varsayilan: 3.0
       always_send_full_costmap: true
       introspection_mode: "disabled"
 

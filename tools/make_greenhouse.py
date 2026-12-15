@@ -123,25 +123,37 @@ def place_tomatoes(args, rng):
     slots = []
     n = int((args.row_length - 2 * args.margin) / args.slot_step) + 1
 
-    y_faces = [
-        ("left", 1.2 - args.row_width / 2),
-        ("center_left", 0.0 + args.row_width / 2),
-        ("center_right", 0.0 - args.row_width / 2),
-        ("right", -1.2 + args.row_width / 2)
-    ]
+    if args.final:
+        y_faces = [
+            ("left", 1.2 - args.row_width / 2),
+            ("right", -1.2 + args.row_width / 2),
+        ]
+    else:
+        y_faces = [
+            ("left", 1.2 - args.row_width / 2),
+            ("center_left", 0.0 + args.row_width / 2),
+            ("center_right", 0.0 - args.row_width / 2),
+            ("right", -1.2 + args.row_width / 2),
+        ]
 
     for face_name, y_pos in y_faces:
         for i in range(n):
             slots.append((face_name, y_pos, args.margin + i * args.slot_step))
 
-    total = args.ripe + args.unripe
+    ripe, unripe = args.ripe, args.unripe
+    total = ripe + unripe
+    if args.final and total > len(slots):
+        scale = len(slots) / total
+        ripe = int(round(ripe * scale))
+        unripe = len(slots) - ripe
+        total = ripe + unripe
     if total > len(slots):
         raise SystemExit(
             f"Hata: {total} domates istendi ama sadece {len(slots)} slot var."
         )
 
     chosen = rng.sample(slots, total)
-    kinds = ["ripe"] * args.ripe + ["unripe"] * args.unripe
+    kinds = ["ripe"] * ripe + ["unripe"] * unripe
     rng.shuffle(kinds)
 
     tomatoes = []
@@ -182,7 +194,7 @@ def build_tomatoes(tomatoes, drng):
 # ------------------------------------------------------------ bitki sirasi
 def build_rows(args, drng):
     rw, L, H = args.row_width, args.row_length, args.row_height
-    rows = [("row_left", 1.2), ("row_center", 0.0), ("row_right", -1.2)]
+    rows = [("row_left", 1.2), ("row_right", -1.2)] if args.final else [("row_left", 1.2), ("row_center", 0.0), ("row_right", -1.2)]
     out = ""
 
     for name, y_pos in rows:
@@ -352,11 +364,18 @@ def build_final_extras(args):
 
     # Salon ici asimetrik engeller (giris kolonu + uzak uc paketleme blogu)
     salon_pillar = box_link('salon_pillar', (0.35, 0.35, 0.8), pz(-1.0, 0.80, 0.40), PILLAR_COLOR)
-    far_table = box_link('far_packing_table', (0.6, 0.5, 0.7), pz(10.3, 0.0, 0.35), CRATE_COLOR)
+    far_table = box_link('far_packing_table', (0.6, 0.5, 0.7), pz(args.row_length + 1.3, 0.0, 0.35), CRATE_COLOR)
+
+    corridor_box = box_link(
+        'corridor_center_box',
+        (0.35, 0.35, 0.50),
+        pz(args.row_length / 2.0, 0.0, 0.25),
+        (0.10, 0.70, 0.88),
+    )
 
     out = (
         f"<model name='final_furniture'><static>true</static>"
-        f"{cabinet}{crates}{ctrl_rack}{salon_pillar}{far_table}</model>"
+        f"{cabinet}{crates}{ctrl_rack}{salon_pillar}{far_table}{corridor_box}</model>"
     )
 
     if args.nav_obstacle:
@@ -371,9 +390,13 @@ def build_final_extras(args):
 def build_sdf(args, tomatoes, drng):
     cw, L = args.corridor_width, args.row_length
 
-    path_left = vis("v_left", g_box(L + 4, cw, 0.004), pz(L / 2, 0.6, 0.002), PATH)
-    path_right = vis("v_right", g_box(L + 4, cw, 0.004), pz(L / 2, -0.6, 0.002), PATH)
-    path_model = f"<model name='path'><static>true</static><link name='l'>{path_left}{path_right}</link></model>"
+    if args.final:
+        path_mid = vis("v_mid", g_box(L + 4, 2.0, 0.004), pz(L / 2, 0.0, 0.002), PATH)
+        path_model = f"<model name='path'><static>true</static><link name='l'>{path_mid}</link></model>"
+    else:
+        path_left = vis("v_left", g_box(L + 4, cw, 0.004), pz(L / 2, 0.6, 0.002), PATH)
+        path_right = vis("v_right", g_box(L + 4, cw, 0.004), pz(L / 2, -0.6, 0.002), PATH)
+        path_model = f"<model name='path'><static>true</static><link name='l'>{path_left}{path_right}</link></model>"
 
     if args.final:
         ramp_block = ""
@@ -437,7 +460,7 @@ def build_sdf(args, tomatoes, drng):
     {build_rows(args, drng)}
     {build_tomatoes(tomatoes, drng)}
     {ramp_block}
-    <model name='corridor_obstacle'><static>true</static>{lidar_obstacle_link('obstacle_box', args.obstacle_x, y_pos=-0.6)}</model>
+    {'' if args.final else f"<model name='corridor_obstacle'><static>true</static>{lidar_obstacle_link('obstacle_box', args.obstacle_x, y_pos=-0.6)}</model>"}
     {structure}
     {final_extras}
   </world>
@@ -452,7 +475,7 @@ def main():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--ripe", type=int, default=24, help="olgun domates sayisi")
     p.add_argument("--unripe", type=int, default=18, help="ham domates sayisi")
-    p.add_argument("--row_length", type=float, default=9.0)
+    p.add_argument("--row_length", type=float, default=None)
     p.add_argument("--row_width", type=float, default=0.4)
     p.add_argument("--row_height", type=float, default=0.8)
     p.add_argument("--corridor_width", type=float, default=0.8)
@@ -471,6 +494,8 @@ def main():
     p.add_argument("--final", action="store_true", help="Final dunyasi (odalar, sikan, yan paneller, rampasiz)")
     p.add_argument("--nav_obstacle", action="store_true", help="Haritada olmayan yeni navigasyon engeli ekle")
     args = p.parse_args()
+    if args.row_length is None:
+        args.row_length = 5.0 if args.final else 9.0
 
     rng = random.Random(args.seed)
     drng = random.Random(args.seed + 1000)
