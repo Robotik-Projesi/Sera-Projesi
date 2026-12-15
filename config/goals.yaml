@@ -10,7 +10,7 @@
 # /clicked_point ciktisina bakin; o deger MAP koordinatidir
 # (dunya = map + map_origin_in_world).
 
-map_origin_in_world: [0.0, 0.6, 0.0]   # [x, y, yaw] - mapping.launch.py spawn_x, spawn_y
+map_origin_in_world: [-5.5, 0.0, 0.0]  # [x, y, yaw] - spawn_x, spawn_y, spawn_yaw (harita bu noktadan kaydedildi)
 
 # set_initial_pose: true ise goal_sender AMCL'ye bu pozu verir (map cercevesi).
 # Yanlis baslangic pozu testinden SONRA calistirildiginda false kalmali,
