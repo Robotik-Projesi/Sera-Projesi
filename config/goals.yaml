@@ -20,7 +20,7 @@ initial_pose: [0.0, 0.0, 0.0]
 goals:
   # 1) Salonun uzak ucu: sol koridordan duz gidis (x = 9..10.9 arasi acik alan).
   - name: salon_uzak_uc
-    x: 9.6
+    x: 5.5
     y: 0.6
     yaw: 3.1416
 
