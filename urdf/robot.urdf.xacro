@@ -95,7 +95,7 @@
     <joint name="${name}_caster_joint" type="fixed">
       <parent link="base_link"/>
       <child link="${name}_caster"/>
-      <origin xyz="${x} 0 ${-(body_h/2 + clearance) + caster_r + 0.008}"/>
+      <origin xyz="${x} 0 ${-(body_h/2 + clearance) + caster_r + 0.001}"/>
     </joint>
     <gazebo reference="${name}_caster">
       <mu1>0.001</mu1>

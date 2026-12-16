@@ -141,8 +141,8 @@ controller_server:
     general_goal_checker:
       stateful: true
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.15    # varsayilan: 0.25; odalar kucuk (depo 2.3 x 1.25 m)
-      yaw_goal_tolerance: 0.25
+      xy_goal_tolerance: 0.25    # varsayilan: 0.25; odalar kucuk (depo 2.3 x 1.25 m)
+      yaw_goal_tolerance: 0.35
       path_length_tolerance: 1.0
     PathHandler:
       plugin: "nav2_controller::FeasiblePathHandler"
@@ -228,7 +228,7 @@ controller_server:
       CostCritic:
         enabled: true
         cost_power: 1
-        cost_weight: 2.5
+        cost_weight: 4.0
         near_collision_cost: 253
         critical_cost: 300.0
         # varsayilan: false. Bumper plakasi govdeden 2 cm disari tasiyor
@@ -297,20 +297,21 @@ local_costmap:
           topic: /scan
           max_obstacle_height: 2.0
           clearing: true
+          inf_is_valid: true
           marking: true
           data_type: "LaserScan"
           raytrace_max_range: 6.0   # varsayilan: 3.0; LiDAR menzili 6 m
-          raytrace_min_range: 0.0
+          raytrace_min_range: 0.20
           obstacle_max_range: 5.5   # varsayilan: 2.5; menzil sonundaki gurultulu noktalari almamak icin 6.0'in biraz alti
-          obstacle_min_range: 0.0
+          obstacle_min_range: 0.20
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         # varsayilan: 0.70 / 3.0. Koridor 0.8 m: 0.70 m sisirme iki koridoru da
         # tamamen kapatir. 0.30 m, footprint'in dis yaricapindan (~0.19 m) buyuk
         # (MPPI consider_footprint icin gerekli) ve koridor ortasini serbest birakir
         # (ortada duvara uzaklik 0.40 m).
-        inflation_radius: 0.24
-        cost_scaling_factor: 9.0    # yuksek -> maliyet hizli duser, robot engele daha cok yaklasir; denemeyle ayarlanacak
+        inflation_radius: 0.32
+        cost_scaling_factor: 5.0    # yuksek -> maliyet hizli duser, robot engele daha cok yaklasir; denemeyle ayarlanacak
       always_send_full_costmap: true
       introspection_mode: "disabled"
 
@@ -335,19 +336,20 @@ global_costmap:
           topic: /scan
           max_obstacle_height: 2.0
           clearing: true
+          inf_is_valid: true
           marking: true
           data_type: "LaserScan"
           raytrace_max_range: 6.0
-          raytrace_min_range: 0.0
+          raytrace_min_range: 0.20
           obstacle_max_range: 5.5
-          obstacle_min_range: 0.0
+          obstacle_min_range: 0.20
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: true
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.24      # varsayilan: 0.7 (bkz. local_costmap)
-        cost_scaling_factor: 9.0    # varsayilan: 3.0
+        inflation_radius: 0.32      # varsayilan: 0.7 (bkz. local_costmap)
+        cost_scaling_factor: 5.0    # varsayilan: 3.0
       always_send_full_costmap: true
       introspection_mode: "disabled"
 
@@ -378,8 +380,8 @@ planner_server:
     # cikmiyorsa ilk supheli inflation ve footprint'tir, planlayici degil.
     GridBased:
       plugin: "nav2_navfn_planner::NavfnPlanner"
-      tolerance: 0.25             # varsayilan: 0.5; hedef engelliyse en fazla 25 cm oteye plan
-      use_astar: false
+      tolerance: 0.5             # varsayilan: 0.5; hedef engelliyse en fazla 25 cm oteye plan
+      use_astar: true
       max_cycles_factor: 4
       allow_unknown: true
 
